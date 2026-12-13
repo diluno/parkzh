@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Blue Zone ZH</title>
+  <title>Blue Zone Zürich</title>
   <meta name="description" content="Blue-zone parking in the city of Zurich, and where you left your car.">
-  <meta name="theme-color" content="#1559c9">
+  <meta name="theme-color" content="#ffffff">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Blue Zone">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="icon" href="icons/icon-192.png" type="image/png">
@@ -19,58 +19,66 @@
 <body>
   <div id="map"></div>
 
-  <div id="crosshair" hidden aria-hidden="true"></div>
+  <div id="crosshair" hidden aria-hidden="true"><i></i></div>
 
-  <div id="topbar">
-    <div id="title">Blue Zone <span>ZH</span></div>
-    <button id="infoBtn" class="round" aria-label="About">i</button>
-  </div>
+  <header id="mast">
+    <div class="sign" aria-hidden="true">P</div>
+    <div class="wordmark"><b>Blue Zone</b><span>Zürich</span></div>
+    <button id="infoBtn" class="sq" aria-label="About">?</button>
+  </header>
 
   <section id="sheet">
     <!-- No car saved -->
-    <div id="viewEmpty">
-      <button id="parkGps" class="primary">🚗 I parked here</button>
-      <button id="parkPick" class="secondary">Pick spot on map</button>
-      <p class="hint" id="countHint"></p>
+    <div id="viewEmpty" class="view">
+      <div class="meta"><span id="countHint">Loading…</span><span>Data 2021</span></div>
+      <button id="parkGps" class="go"><span>Parked here</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg></button>
+      <button id="parkPick" class="textbtn">Set position on map instead</button>
     </div>
 
     <!-- Picking on map -->
-    <div id="viewPick" hidden>
-      <p class="hint strong">Move the map so the cross is on your car.</p>
-      <div class="row">
-        <button id="pickCancel" class="secondary">Cancel</button>
-        <button id="pickSave" class="primary">Save here</button>
+    <div id="viewPick" class="view">
+      <div class="meta"><span>Position the cross on your car</span></div>
+      <div class="split">
+        <button id="pickCancel">Cancel</button>
+        <button id="pickSave" class="solid">Save position</button>
       </div>
     </div>
 
     <!-- Car saved -->
-    <div id="viewCar" hidden>
-      <div class="carline">
-        <div>
-          <div class="label">Your car</div>
-          <div id="carWhere" class="where">…</div>
-          <div id="carSince" class="since"></div>
+    <div id="viewCar" class="view">
+      <div class="status">
+        <div id="discCard" class="disccard" aria-label="Parking disc">
+          <div class="disccard-p">P</div>
+          <div class="disccard-window"><span id="discTime">--:--</span></div>
         </div>
-        <button id="carFocus" class="round car" aria-label="Show car">🚗</button>
+        <div class="status-text">
+          <div id="statusLabel" class="kicker">Move by</div>
+          <div id="statusBig" class="big">--:--</div>
+          <div id="statusSub" class="sub"></div>
+        </div>
       </div>
-      <div id="disc" class="disc" hidden></div>
-      <input id="carNote" type="text" placeholder="Note (e.g. in front of the bakery)" maxlength="120" enterkeyhint="done">
-      <div class="row">
-        <a id="carNav" class="primary" target="_blank" rel="noopener">Walk there</a>
-        <button id="carClear" class="secondary">Car is gone</button>
+      <div class="place">
+        <div id="carWhere" class="where">…</div>
+        <div id="carSince" class="since"></div>
       </div>
-      <p class="hint">Drag the 🚗 on the map to adjust the position.</p>
+      <input id="carNote" type="text" placeholder="Add a note — level, landmark, …" maxlength="120" enterkeyhint="done">
+      <nav class="actions">
+        <a id="carNav" target="_blank" rel="noopener">Route</a>
+        <button id="carFocus">Show</button>
+        <button id="carClear">Leave</button>
+      </nav>
     </div>
   </section>
 
   <dialog id="info">
-    <h2>Blue Zone ZH</h2>
-    <p>Blue dots are blue-zone street parking spaces in the city of Zurich.</p>
-    <p><strong>The city data is from the end of 2021</strong> and is no longer updated. Construction sites and changes since then are missing, so always check the signs on the spot.</p>
-    <p>The parking disc time is a guide only (Mon–Sat 08:00–19:00, lunch rule 11:30–13:30, public holidays are not taken into account).</p>
-    <p>Your car location is only stored on this phone.</p>
-    <p class="small">Parking data: <a href="https://data.stadt-zuerich.ch/dataset/geo_oeffentlich_zugaengliche_strassenparkplaetze_ogd" target="_blank" rel="noopener">Stadt Zürich Open Data</a>. Map: © swisstopo. Map engine: MapLibre.</p>
-    <form method="dialog"><button class="primary">OK</button></form>
+    <div class="sign" aria-hidden="true">P</div>
+    <h2>Blue Zone Zürich</h2>
+    <p>Every dot is a blue-zone street parking space in the city of Zurich. Tap one for its time limit. Drag your car marker to correct its position.</p>
+    <p><b>The city's data is from the end of 2021</b> and is no longer updated. Construction sites and changes since then are missing. The signs on the street take precedence.</p>
+    <p>Disc times follow the standard rules: Mon–Sat 08:00–19:00, lunch rule 11:30–13:30. Public holidays are not taken into account.</p>
+    <p>Your car's position is stored on this phone only.</p>
+    <p class="fine">Parking data <a href="https://data.stadt-zuerich.ch/dataset/geo_oeffentlich_zugaengliche_strassenparkplaetze_ogd" target="_blank" rel="noopener">Stadt Zürich Open Data</a> · Map © swisstopo · MapLibre</p>
+    <form method="dialog"><button class="solid">Close</button></form>
   </dialog>
 
   <div id="toast" role="status" hidden></div>

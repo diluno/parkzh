@@ -48,7 +48,7 @@ geolocate.on('geolocate', (e) => {
 
 const dataReady = fetch('data/blue.json').then((r) => r.json()).then((d) => {
   spots = d.spots;
-  $('countHint').textContent = `${spots.length.toLocaleString('de-CH')} blue-zone spaces · data from end of 2021`;
+  $('countHint').textContent = `${spots.length.toLocaleString('de-CH')} blue-zone spaces`;
   return d;
 });
 
@@ -81,10 +81,10 @@ map.on('load', async () => {
   map.on('click', 'blue-spots', (e) => {
     const f = e.features[0];
     const min = f.properties.min;
-    const label = !min ? 'Blue zone' : min === 60 ? 'Blue zone · 1 h with disc' : `Blue zone · max. ${fmtDuration(min)}`;
+    const label = !min || min === 60 ? '1 hour with disc' : `Max. ${fmtDuration(min)}`;
     new maplibregl.Popup({ closeButton: false, offset: 8 })
       .setLngLat(f.geometry.coordinates)
-      .setHTML(`<strong>${label}</strong>`)
+      .setHTML(`${label}<small>Blue zone</small>`)
       .addTo(map);
   });
   map.on('mouseenter', 'blue-spots', () => { map.getCanvas().style.cursor = 'pointer'; });
@@ -92,19 +92,20 @@ map.on('load', async () => {
 
   if (!car) geolocate.trigger();
   renderCar();
+  if (car && !car.where) lookupAddress();
 });
 
 // keep MapLibre's bottom controls above the sheet
 const sheetObserver = new ResizeObserver(() => {
   document.documentElement.style.setProperty('--sheet-h', `${$('sheet').offsetHeight}px`);
-  map.setPadding({ top: 60, bottom: $('sheet').offsetHeight, left: 0, right: 0 });
+  map.resize();
 });
 sheetObserver.observe($('sheet'));
 
 // ---------- views ----------
 function show(view) {
-  for (const id of ['viewEmpty', 'viewPick', 'viewCar']) $(id).hidden = id !== view;
-  $('crosshair').hidden = view !== 'viewPick';
+  document.body.dataset.view = view;
+  $('crosshair').hidden = view !== 'pick';
 }
 
 function toast(msg, ms = 3000) {
@@ -138,12 +139,12 @@ async function parkAt(lon, lat) {
 $('parkGps').addEventListener('click', async () => {
   const btn = $('parkGps');
   btn.disabled = true;
-  btn.textContent = 'Finding you…';
+  btn.firstElementChild.textContent = 'Locating…';
   try {
     const pos = await getPosition();
     lastFix = pos;
     await parkAt(pos.lon, pos.lat);
-    if (pos.acc > 40) toast(`GPS accuracy is only about ${Math.round(pos.acc)} m – drag the 🚗 if needed.`, 5000);
+    if (pos.acc > 40) toast(`Accuracy about ${Math.round(pos.acc)} m – drag the marker if needed.`, 5000);
   } catch (err) {
     toast(err.code === 1
       ? 'Location access is off. Allow it in Settings, or pick the spot on the map.'
@@ -151,12 +152,12 @@ $('parkGps').addEventListener('click', async () => {
     startPick();
   } finally {
     btn.disabled = false;
-    btn.textContent = '🚗 I parked here';
+    btn.firstElementChild.textContent = 'Parked here';
   }
 });
 
 function startPick() {
-  show('viewPick');
+  show('pick');
   if (map.getZoom() < 16) map.easeTo({ zoom: 17 });
 }
 $('parkPick').addEventListener('click', startPick);
@@ -171,7 +172,7 @@ $('carFocus').addEventListener('click', () => {
 });
 
 $('carClear').addEventListener('click', () => {
-  if (!confirm('Forget where the car is parked?')) return;
+  if (!confirm('Forget this parking spot?')) return;
   car = null;
   saveCar();
   renderCar();
@@ -192,16 +193,16 @@ function renderCar() {
   if (!car) {
     carMarker?.remove();
     carMarker = null;
-    show('viewEmpty');
+    show('empty');
     return;
   }
-  show('viewCar');
+  show('car');
 
   if (!carMarker) {
     const el = document.createElement('div');
     el.className = 'car-marker';
-    el.innerHTML = '<span>🚗</span>';
-    carMarker = new maplibregl.Marker({ element: el, draggable: true, anchor: 'bottom-left', offset: [-4, 4] })
+    el.innerHTML = '<div class="plate"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 10.5 7.2 6.4A2 2 0 0 1 9.1 5h5.8a2 2 0 0 1 1.9 1.4l1.7 4.1A2 2 0 0 1 20 12.4V17a1 1 0 0 1-1 1h-1a1 1 0 0 1-1-1v-1H7v1a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-4.6a2 2 0 0 1 1.5-1.9ZM7.6 10h8.8l-1.2-3a.8.8 0 0 0-.7-.5H9.5a.8.8 0 0 0-.7.5L7.6 10ZM7 14.2a1.2 1.2 0 1 0 0-2.4 1.2 1.2 0 0 0 0 2.4Zm10 0a1.2 1.2 0 1 0 0-2.4 1.2 1.2 0 0 0 0 2.4Z"/></svg></div><div class="stem"></div><div class="foot"></div>';
+    carMarker = new maplibregl.Marker({ element: el, draggable: true, anchor: 'bottom', offset: [0, 4] })
       .setLngLat([car.lon, car.lat])
       .addTo(map);
     carMarker.on('dragend', () => {
@@ -222,7 +223,7 @@ function renderCar() {
   $('carNav').href = `https://maps.apple.com/?daddr=${car.lat},${car.lon}&dirflg=w`;
 
   const tick = () => {
-    const parts = [`Parked ${fmtAgo(car.time)} (${fmtClock(new Date(car.time))})`];
+    const parts = [`Parked ${fmtClock(new Date(car.time))}`];
     if (lastFix) parts.push(`${fmtDistance(distance(lastFix, car))} away`);
     $('carSince').textContent = parts.join(' · ');
     renderDisc();
@@ -231,21 +232,43 @@ function renderCar() {
   tickTimer = setInterval(tick, 30000);
 }
 
-// Parking disc guide for the blue zone (SSV Art. 48): restrictions apply Mon–Sat 08:00–19:00.
+// Status block: parking disc (blue zone, SSV Art. 48: Mon–Sat 08:00–19:00) or plain elapsed time.
 function renderDisc() {
-  const box = $('disc');
   const near = nearestSpot(car);
-  if (!near || near.dist > 30) { box.hidden = true; return; }
+  const inBlue = near && near.dist <= 30;
+  const card = $('discCard');
+  card.classList.toggle('off', !inBlue);
+  document.body.dataset.state = '';
+
+  if (!inBlue) {
+    $('discTime').textContent = '—';
+    $('statusLabel').textContent = 'Parked for';
+    $('statusBig').textContent = fmtElapsed(car.time);
+    $('statusSub').textContent = 'Not a blue-zone space';
+    return;
+  }
+
   const minutes = near.min >= 30 && near.min <= 240 ? near.min : 60;
   const { disc, until } = discRule(new Date(car.time), minutes);
-  const now = Date.now();
-  const left = (until - now) / 60000;
-  box.hidden = false;
-  box.className = 'disc' + (left < 0 ? ' over' : left < 15 ? ' warn' : '');
-  const discText = disc ? `Set the parking disc to <strong>${fmtClock(disc)}</strong>. ` : '';
-  const untilText = `Move the car by <strong>${fmtDay(until)}${fmtClock(until)}</strong>`;
-  const leftText = left < 0 ? ' – time is up!' : left < 120 ? ` (${Math.ceil(left)} min left)` : '';
-  box.innerHTML = `${discText}${untilText}${leftText}.`;
+  const left = (until - Date.now()) / 60000;
+  $('discTime').textContent = fmtClock(disc);
+  $('statusLabel').textContent = `Move by${fmtDay(until) ? ' · ' + fmtDay(until).trim() : ''}`;
+  $('statusBig').textContent = fmtClock(until);
+  if (left < 0) {
+    document.body.dataset.state = 'over';
+    $('statusSub').textContent = `Expired ${fmtElapsed(until.getTime())} ago`;
+  } else {
+    if (left < 15) document.body.dataset.state = 'warn';
+    $('statusSub').textContent = left < 180 ? `${fmtElapsed(Date.now() - left * 60000)} left` : `Set disc to ${fmtClock(disc)}`;
+  }
+}
+
+function fmtElapsed(t) {
+  const min = Math.max(0, Math.floor((Date.now() - t) / 60000));
+  if (min < 60) return `${min} min`;
+  const h = Math.floor(min / 60);
+  if (h < 48) return `${h} h ${String(min % 60).padStart(2, '0')}`;
+  return `${Math.floor(h / 24)} days`;
 }
 
 function isRestrictedDay(d) { return d.getDay() !== 0; } // Mon–Sat (holidays ignored)
@@ -319,7 +342,7 @@ async function lookupAddress() {
       if (!best || dist < best.dist) best = { dist, name: a.strname_deinr };
     }
     if (best && car && car.lon === lon && car.lat === lat) {
-      car.where = best.dist < 60 ? `near ${best.name}` : `towards ${best.name}`;
+      car.where = best.dist < 60 ? best.name : `Near ${best.name}`;
       saveCar();
       $('carWhere').textContent = car.where;
     }
@@ -349,16 +372,6 @@ function fmtDuration(min) {
   if (min % 1440 === 0) return `${min / 1440} day${min > 1440 ? 's' : ''}`;
   return `${+(min / 60).toFixed(1)} h`;
 }
-function fmtAgo(t) {
-  const min = Math.floor((Date.now() - t) / 60000);
-  if (min < 1) return 'just now';
-  if (min < 60) return `${min} min ago`;
-  const h = Math.floor(min / 60);
-  if (h < 24) return `${h} h ${min % 60} min ago`;
-  const days = Math.floor(h / 24);
-  return `${days} day${days > 1 ? 's' : ''} ago`;
-}
-
 // refresh the times when the app comes back to the foreground
 document.addEventListener('visibilitychange', () => { if (!document.hidden) renderCar(); });
 

@@ -1,5 +1,5 @@
 // App shell + parking data: cache first. Map tiles: stale-while-revalidate, capped.
-const APP = 'bluezone-app-v1';
+const APP = 'bluezone-app-v2';
 const TILES = 'bluezone-tiles-v1';
 const MAX_TILES = 1500;
 const SHELL = [

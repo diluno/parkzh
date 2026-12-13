@@ -1,12 +1,12 @@
 {
-  "name": "Blue Zone ZH",
+  "name": "Blue Zone Zürich",
   "short_name": "Blue Zone",
   "description": "Blue-zone parking in the city of Zurich, and where you left your car.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#1559c9",
-  "theme_color": "#1559c9",
+  "background_color": "#0057a8",
+  "theme_color": "#ffffff",
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
