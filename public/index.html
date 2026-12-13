@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Blue Zone ZH</title>
+  <meta name="description" content="Blue-zone parking in the city of Zurich, and where you left your car.">
+  <meta name="theme-color" content="#1559c9">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Blue Zone">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="icon" href="icons/icon-192.png" type="image/png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="vendor/maplibre-gl.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="map"></div>
+
+  <div id="crosshair" hidden aria-hidden="true"></div>
+
+  <div id="topbar">
+    <div id="title">Blue Zone <span>ZH</span></div>
+    <button id="infoBtn" class="round" aria-label="About">i</button>
+  </div>
+
+  <section id="sheet">
+    <!-- No car saved -->
+    <div id="viewEmpty">
+      <button id="parkGps" class="primary">🚗 I parked here</button>
+      <button id="parkPick" class="secondary">Pick spot on map</button>
+      <p class="hint" id="countHint"></p>
+    </div>
+
+    <!-- Picking on map -->
+    <div id="viewPick" hidden>
+      <p class="hint strong">Move the map so the cross is on your car.</p>
+      <div class="row">
+        <button id="pickCancel" class="secondary">Cancel</button>
+        <button id="pickSave" class="primary">Save here</button>
+      </div>
+    </div>
+
+    <!-- Car saved -->
+    <div id="viewCar" hidden>
+      <div class="carline">
+        <div>
+          <div class="label">Your car</div>
+          <div id="carWhere" class="where">…</div>
+          <div id="carSince" class="since"></div>
+        </div>
+        <button id="carFocus" class="round car" aria-label="Show car">🚗</button>
+      </div>
+      <div id="disc" class="disc" hidden></div>
+      <input id="carNote" type="text" placeholder="Note (e.g. in front of the bakery)" maxlength="120" enterkeyhint="done">
+      <div class="row">
+        <a id="carNav" class="primary" target="_blank" rel="noopener">Walk there</a>
+        <button id="carClear" class="secondary">Car is gone</button>
+      </div>
+      <p class="hint">Drag the 🚗 on the map to adjust the position.</p>
+    </div>
+  </section>
+
+  <dialog id="info">
+    <h2>Blue Zone ZH</h2>
+    <p>Blue dots are blue-zone street parking spaces in the city of Zurich.</p>
+    <p><strong>The city data is from the end of 2021</strong> and is no longer updated. Construction sites and changes since then are missing, so always check the signs on the spot.</p>
+    <p>The parking disc time is a guide only (Mon–Sat 08:00–19:00, lunch rule 11:30–13:30, public holidays are not taken into account).</p>
+    <p>Your car location is only stored on this phone.</p>
+    <p class="small">Parking data: <a href="https://data.stadt-zuerich.ch/dataset/geo_oeffentlich_zugaengliche_strassenparkplaetze_ogd" target="_blank" rel="noopener">Stadt Zürich Open Data</a>. Map: © swisstopo. Map engine: MapLibre.</p>
+    <form method="dialog"><button class="primary">OK</button></form>
+  </dialog>
+
+  <div id="toast" role="status" hidden></div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
