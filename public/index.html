@@ -30,7 +30,7 @@
   <section id="sheet">
     <!-- No car saved -->
     <div id="viewEmpty" class="view">
-      <div class="meta"><span id="countHint">Loading…</span><span>Data 2021</span></div>
+      <div class="meta"><span id="countHint">Loading…</span><span id="cardHint">Data 2021</span></div>
       <button id="parkGps" class="go"><span>Parked here</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg></button>
       <button id="parkPick" class="textbtn">Set position on map instead</button>
     </div>
@@ -76,7 +76,12 @@
     <p>Every dot is a blue-zone street parking space in the city of Zurich. Tap one for its time limit. Drag your car marker to correct its position.</p>
     <p><b>The city's data is from the end of 2021</b> and is no longer updated. Construction sites and changes since then are missing. The signs on the street take precedence.</p>
     <p>Disc times follow the standard rules: Mon–Sat 08:00–19:00, lunch rule 11:30–13:30. Public holidays are not taken into account.</p>
-    <p>Your car's position is stored on this phone only.</p>
+    <label class="field">
+      <span>Resident parking card</span>
+      <input id="cardPlz" type="text" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="PLZ, e.g. 8003" autocomplete="off">
+    </label>
+    <p class="fine">With a resident card, blue-zone spaces in its postcode area are shown in green and need no disc. Postcodes come from swisstopo's official postcode areas.</p>
+    <p>Your car's position and card are stored on this phone only.</p>
     <p class="fine">Parking data <a href="https://data.stadt-zuerich.ch/dataset/geo_oeffentlich_zugaengliche_strassenparkplaetze_ogd" target="_blank" rel="noopener">Stadt Zürich Open Data</a> · Map © swisstopo · MapLibre</p>
     <form method="dialog"><button class="solid">Close</button></form>
   </dialog>

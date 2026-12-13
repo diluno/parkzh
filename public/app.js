@@ -1,11 +1,15 @@
 import * as maplibregl from './vendor/maplibre-gl.mjs';
 
 const STORE_KEY = 'bluezone.car.v1';
+const CARD_KEY = 'bluezone.card.v1';   // PLZ of the resident parking card (Anwohnerparkkarte)
+const BLUE = '#0057a8';
+const GREEN = '#17803d';
 const ZURICH = [8.5417, 47.3769];
 const $ = (id) => document.getElementById(id);
 
 // ---------- state ----------
-let spots = [];            // [lon, lat, minutes]
+let spots = [];            // [lon, lat, minutes, plz]
+let cardPlz = Number(localStorage.getItem(CARD_KEY)) || 0;
 let car = loadCar();       // {lon, lat, time, note, where}
 let carMarker = null;
 let lastFix = null;        // last known user position {lon, lat, acc}
@@ -48,7 +52,7 @@ geolocate.on('geolocate', (e) => {
 
 const dataReady = fetch('data/blue.json').then((r) => r.json()).then((d) => {
   spots = d.spots;
-  $('countHint').textContent = `${spots.length.toLocaleString('de-CH')} blue-zone spaces`;
+  renderMeta();
   return d;
 });
 
@@ -58,10 +62,10 @@ map.on('load', async () => {
     type: 'geojson',
     data: {
       type: 'FeatureCollection',
-      features: spots.map(([lon, lat, min]) => ({
+      features: spots.map(([lon, lat, min, plz]) => ({
         type: 'Feature',
         geometry: { type: 'Point', coordinates: [lon, lat] },
-        properties: { min },
+        properties: { min, plz },
       })),
     },
   });
@@ -70,7 +74,7 @@ map.on('load', async () => {
     type: 'circle',
     source: 'blue',
     paint: {
-      'circle-color': '#1559c9',
+      'circle-color': spotColor(),
       'circle-opacity': ['interpolate', ['linear'], ['zoom'], 11, 0.5, 15, 0.9],
       'circle-radius': ['interpolate', ['exponential', 1.6], ['zoom'], 11, 0.8, 14, 2, 16, 4, 18, 9, 19, 13],
       'circle-stroke-color': '#ffffff',
@@ -80,11 +84,12 @@ map.on('load', async () => {
 
   map.on('click', 'blue-spots', (e) => {
     const f = e.features[0];
-    const min = f.properties.min;
-    const label = !min || min === 60 ? '1 hour with disc' : `Max. ${fmtDuration(min)}`;
+    const { min, plz } = f.properties;
+    const label = plz === cardPlz ? 'No limit with your card'
+      : !min || min === 60 ? '1 hour with disc' : `Max. ${fmtDuration(min)}`;
     new maplibregl.Popup({ closeButton: false, offset: 8 })
       .setLngLat(f.geometry.coordinates)
-      .setHTML(`${label}<small>Blue zone</small>`)
+      .setHTML(`${label}<small>Blue zone · ${plz || '?'}</small>`)
       .addTo(map);
   });
   map.on('mouseenter', 'blue-spots', () => { map.getCanvas().style.cursor = 'pointer'; });
@@ -94,6 +99,29 @@ map.on('load', async () => {
   renderCar();
   if (car && !car.where) lookupAddress();
 });
+
+function spotColor() {
+  return cardPlz ? ['case', ['==', ['get', 'plz'], cardPlz], GREEN, BLUE] : BLUE;
+}
+
+function renderMeta() {
+  const count = `${spots.length.toLocaleString('de-CH')} blue-zone spaces`;
+  $('countHint').textContent = count;
+  $('cardHint').innerHTML = cardPlz ? `<i class="swatch"></i>Free with card ${cardPlz}` : 'Data 2021';
+  $('cardPlz').value = cardPlz || '';
+}
+
+function setCard(value) {
+  const plz = /^\d{4}$/.test(value) ? Number(value) : 0;
+  cardPlz = plz;
+  if (plz) localStorage.setItem(CARD_KEY, String(plz)); else localStorage.removeItem(CARD_KEY);
+  if (map.getLayer('blue-spots')) map.setPaintProperty('blue-spots', 'circle-color', spotColor());
+  renderMeta();
+  renderCar();
+}
+
+$('cardPlz').addEventListener('change', (e) => setCard(e.target.value.trim()));
+$('info').addEventListener('close', () => setCard($('cardPlz').value.trim()));
 
 // keep MapLibre's bottom controls above the sheet
 const sheetObserver = new ResizeObserver(() => {
@@ -238,6 +266,7 @@ function renderDisc() {
   const inBlue = near && near.dist <= 30;
   const card = $('discCard');
   card.classList.toggle('off', !inBlue);
+  card.classList.remove('resident');
   document.body.dataset.state = '';
 
   if (!inBlue) {
@@ -245,6 +274,15 @@ function renderDisc() {
     $('statusLabel').textContent = 'Parked for';
     $('statusBig').textContent = fmtElapsed(car.time);
     $('statusSub').textContent = 'Not a blue-zone space';
+    return;
+  }
+
+  if (cardPlz && near.plz === cardPlz) {
+    card.classList.add('resident');
+    $('discTime').textContent = String(cardPlz);
+    $('statusLabel').textContent = 'Parked for';
+    $('statusBig').textContent = fmtElapsed(car.time);
+    $('statusSub').textContent = `Resident card ${cardPlz} · no disc needed`;
     return;
   }
 
@@ -312,14 +350,14 @@ function discRule(arrival, minutes) {
 function nearestSpot(p) {
   let best = null;
   const cosLat = Math.cos(p.lat * Math.PI / 180);
-  for (const [lon, lat, min] of spots) {
+  for (const [lon, lat, min, plz] of spots) {
     const dx = (lon - p.lon) * cosLat;
     const dy = lat - p.lat;
     if (Math.abs(dy) > 0.001 || Math.abs(dx) > 0.001) continue;
     const d2 = dx * dx + dy * dy;
-    if (!best || d2 < best.d2) best = { d2, min };
+    if (!best || d2 < best.d2) best = { d2, min, plz };
   }
-  return best && { dist: Math.sqrt(best.d2) * 111320, min: best.min };
+  return best && { dist: Math.sqrt(best.d2) * 111320, min: best.min, plz: best.plz };
 }
 
 async function lookupAddress() {
@@ -329,7 +367,7 @@ async function lookupAddress() {
   const url = 'https://api3.geo.admin.ch/rest/services/api/MapServer/identify'
     + `?geometryType=esriGeometryPoint&geometry=${lon},${lat}&sr=4326`
     + `&imageDisplay=500,500,96&mapExtent=${lon - d},${lat - d},${lon + d},${lat + d}`
-    + '&tolerance=25&layers=all:ch.bfs.gebaeude_wohnungs_register&returnGeometry=true&geometryFormat=geojson&limit=20';
+    + '&tolerance=60&layers=all:ch.bfs.gebaeude_wohnungs_register&returnGeometry=true&geometryFormat=geojson&limit=20';
   try {
     const res = await fetch(url);
     const json = await res.json();
